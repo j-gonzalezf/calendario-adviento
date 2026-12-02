@@ -336,7 +336,37 @@
   footer {
     position: relative; z-index: 1;
     text-align: center; padding: 1rem 1rem 2.5rem;
-    font-size: .9rem; font-style: italic; opacity: .7;
+    font-size: .9rem; font-style: italic;
+  }
+  footer p { opacity: .7; }
+
+  /* ---------- Firma: anillo con guirnalda de luces ----------
+     Cable ondulado (como enrollado) a cada lado del anillo, con bombillas en cada curva.
+     Una ola de luz sale del anillo hacia los extremos. Las bombillas las coloca el script. */
+  .firma {
+    display: flex; align-items: center; gap: .35rem;
+    max-width: 1100px; margin: 0 auto 1.1rem;
+  }
+  .lado {
+    position: relative; flex: 1 1 0%; height: 24px; overflow: hidden;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='24'%3E%3Cpath d='M0 12 Q8 2 16 12 T32 12' fill='none' stroke='%232f6a48' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center / 32px 24px;
+  }
+  .lado.izq { transform: scaleX(-1); }   /* espejo: así las dos guirnaldas nacen en el anillo */
+  .anillo { display: inline-flex; flex: none; }
+  .bombilla {
+    position: absolute; width: 6px; height: 9px; margin-left: -3px;
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    background: currentColor;
+    opacity: .9;
+  }
+  .bombilla::before {   /* casquillo */
+    content: ""; position: absolute; left: 1px; top: -2px; width: 4px; height: 3px;
+    border-radius: 1px; background: #5b6b5f;
+  }
+  .bombilla { animation: luz 2.6s ease-in-out infinite; }
+  @keyframes luz {
+    0%, 100% { opacity: .3; box-shadow: none; }
+    45% { opacity: 1; box-shadow: 0 0 6px 2px currentColor; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -359,7 +389,15 @@
   <div class="rejilla" id="rejilla"></div>
 </main>
 
-<footer>Hecho con mucho cariño (y palomitas) 🍿</footer>
+<footer>
+  <!-- Firma de Jorge: su anillo, aquí con una guirnalda de luces navideñas -->
+  <div class="firma" aria-hidden="true">
+    <div class="lado izq"></div>
+    <span class="anillo"><svg width="16" height="16" viewBox="0 0 14 14" focusable="false"><circle cx="7" cy="7" r="5.8" fill="none" stroke="#d9a944" stroke-width="2.4"/></svg></span>
+    <div class="lado der"></div>
+  </div>
+  <p>Hecho con mucho cariño (y palomitas) 🍿</p>
+</footer>
 
 <div class="velo" id="velo" aria-hidden="true">
   <div class="ficha" id="ficha" role="dialog" aria-modal="true" aria-labelledby="ficha-titulo">
@@ -749,6 +787,30 @@ document.addEventListener("keydown", (e) => {
   }
   addEventListener("resize", medir);
   medir(); frame();
+})();
+
+/* ---------- Guirnalda de la firma ----------
+   Una bombilla en cada curva del cable (cada 16 px), alternando arriba y abajo.
+   El retraso crece desde el anillo: la luz viaja hacia los extremos. */
+(function guirnalda() {
+  const COLORES = ["#ff4d4d", "#f3d27a", "#3fcf7a", "#fff1cf"];
+  function colocar() {
+    document.querySelectorAll(".firma .lado").forEach((lado) => {
+      const n = Math.floor(lado.clientWidth / 16);
+      lado.replaceChildren(...Array.from({ length: n }, (_, i) => {
+        const b = document.createElement("span");
+        b.className = "bombilla";
+        b.style.left = (8 + 16 * i) + "px";
+        b.style.top = (i % 2 ? 14 : 4) + "px";
+        b.style.color = COLORES[i % COLORES.length];
+        b.style.animationDelay = (i * 0.11).toFixed(2) + "s";
+        return b;
+      }));
+    });
+  }
+  let t;
+  addEventListener("resize", () => { clearTimeout(t); t = setTimeout(colocar, 150); });
+  colocar();
 })();
 
 pintarEstado();
