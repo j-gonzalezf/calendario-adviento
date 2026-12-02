@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario de Adviento de películas 🎄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<style>
+  :root {
+    --rojo: #a61e22;
+    --rojo-osc: #7a1216;
+    --verde: #1e5a3a;
+    --verde-osc: #123b26;
+    --oro: #d9a944;
+    --oro-claro: #f3d27a;
+    --crema: #fbf5e6;
+    --noche: #0b1f17;
+    --radio: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: "Lora", Georgia, serif;
+    color: var(--crema);
+    background:
+      radial-gradient(ellipse at top, #1d4a33 0%, var(--noche) 60%) fixed,
+      var(--noche);
+    overflow-x: hidden;
+  }
+  #nieve { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+  /* ---------- Cabecera ---------- */
+  header {
+    position: relative; z-index: 1;
+    text-align: center;
+    padding: 2.2rem 1rem 1rem;
+  }
+  .guirnalda {
+    font-size: 1.4rem; letter-spacing: .4rem; opacity: .9;
+    margin-bottom: .4rem;
+  }
+  h1 {
+    font-family: "Mountains of Christmas", cursive;
+    font-size: clamp(2.3rem, 7vw, 4.4rem);
+    line-height: 1.05;
+    color: var(--oro-claro);
+    text-shadow: 0 2px 0 var(--rojo-osc), 0 0 24px rgba(243, 210, 122, .35);
+  }
+  .subtitulo {
+    margin-top: .5rem;
+    font-style: italic;
+    font-size: clamp(1rem, 2.6vw, 1.2rem);
+    opacity: .9;
+  }
+  .estado {
+    display: inline-flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.2rem;
+    margin-top: 1.1rem;
+    padding: .55rem 1.2rem;
+    border: 1px solid rgba(217, 169, 68, .45);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .25);
+    font-size: .95rem;
+  }
+  .estado b { color: var(--oro-claro); }
+
+  /* ---------- Rejilla ---------- */
+  main {
+    position: relative; z-index: 1;
+    max-width: 1100px;
+    margin: 1.2rem auto 0;
+    padding: 0 1rem 2rem;
+  }
+  .rejilla {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-auto-flow: dense;
+    gap: clamp(.5rem, 1.6vw, 1rem);
+  }
+  @media (max-width: 860px) { .rejilla { grid-template-columns: repeat(5, 1fr); } }
+  @media (max-width: 560px) { .rejilla { grid-template-columns: repeat(3, 1fr); } }
+
+  .casilla, .adorno {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--radio);
+  }
+  .casilla.grande { grid-column: span 2; grid-row: span 2; }
+  .grande .numero { font-size: clamp(3.5rem, 12vw, 6rem); }
+
+  .casilla {
+    perspective: 900px;
+    cursor: pointer;
+    border: none; background: none; padding: 0;
+    font: inherit; color: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .casilla:focus-visible { outline: 3px solid var(--oro-claro); outline-offset: 3px; }
+
+  /* Lo que hay detrás de la puerta: el póster */
+  .poster {
+    position: absolute; inset: 0;
+    border-radius: var(--radio);
+    overflow: hidden;
+    background: #000;
+    box-shadow: inset 0 0 0 2px var(--oro), 0 6px 16px rgba(0,0,0,.45);
+  }
+  .poster img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .poster-falso {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: .4rem; padding: .6rem; text-align: center;
+    background: linear-gradient(160deg, #3a2a1a, #120c06);
+    color: var(--oro-claro);
+    font-size: clamp(.7rem, 1.6vw, .95rem);
+  }
+  .poster-falso .icono { font-size: 2.2em; }
+  .chapa {
+    position: absolute; top: 6px; left: 6px;
+    min-width: 1.9rem; height: 1.9rem; padding: 0 .4rem;
+    display: grid; place-items: center;
+    border-radius: 999px;
+    background: var(--rojo);
+    border: 2px solid var(--oro);
+    font-weight: 600; font-size: .85rem;
+    box-shadow: 0 2px 6px rgba(0,0,0,.5);
+  }
+
+  /* La puerta */
+  .puerta {
+    position: absolute; inset: 0;
+    border-radius: var(--radio);
+    transform-origin: left center;
+    transition: transform .9s cubic-bezier(.3, .7, .3, 1), opacity .3s ease .7s;
+    backface-visibility: hidden;
+    display: grid; place-items: center;
+    overflow: hidden;
+    box-shadow: 0 6px 16px rgba(0,0,0,.45);
+  }
+  .casilla:nth-child(odd) .puerta {
+    background:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 10px, transparent 10px 20px),
+      linear-gradient(160deg, var(--rojo), var(--rojo-osc));
+  }
+  .casilla:nth-child(even) .puerta {
+    background:
+      repeating-linear-gradient(-45deg, rgba(255,255,255,.05) 0 10px, transparent 10px 20px),
+      linear-gradient(160deg, var(--verde), var(--verde-osc));
+  }
+  .puerta::before {   /* marco dorado */
+    content: ""; position: absolute; inset: 6px;
+    border: 2px dashed rgba(243, 210, 122, .55);
+    border-radius: calc(var(--radio) - 4px);
+  }
+  .puerta::after {    /* tirador */
+    content: ""; position: absolute; right: 10%; top: 50%;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--oro-claro);
+    box-shadow: 0 0 6px var(--oro);
+  }
+  .numero {
+    font-family: "Mountains of Christmas", cursive;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    color: var(--oro-claro);
+    text-shadow: 0 2px 0 rgba(0,0,0,.35);
+  }
+  .candado {
+    position: absolute; bottom: 9px; right: 10px;
+    font-size: .9rem; opacity: .75;
+  }
+  .abreme {
+    position: absolute; bottom: 10px; left: 0; right: 0;
+    text-align: center; font-size: .78rem; font-style: italic;
+    color: var(--crema);
+  }
+
+  /* Estados */
+  .casilla.bloqueada .puerta { filter: saturate(.55) brightness(.8); }
+  .casilla.bloqueada:hover .puerta { transform: rotateY(-8deg); }
+  .casilla.disponible .puerta { animation: brillo 2.2s ease-in-out infinite; }
+  .casilla.disponible:hover .puerta { transform: rotateY(-18deg); }
+  .casilla.abriendo .puerta { transform: rotateY(-115deg); opacity: 0; animation: none; }
+  .casilla.abierta .puerta { display: none; }
+  .casilla.abierta:hover .poster { transform: translateY(-3px); }
+  .poster { transition: transform .2s ease; }
+  .casilla.tiembla { animation: temblor .45s ease; }
+
+  @keyframes brillo {
+    0%, 100% { box-shadow: 0 6px 16px rgba(0,0,0,.45), 0 0 0 0 rgba(243,210,122,.0); }
+    50%      { box-shadow: 0 6px 16px rgba(0,0,0,.45), 0 0 18px 4px rgba(243,210,122,.65); }
+  }
+  @keyframes temblor {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px) rotate(-1deg); }
+    40% { transform: translateX(5px) rotate(1deg); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(3px); }
+  }
+
+  /* Adornos para rellenar huecos */
+  .adorno {
+    display: grid; place-items: center;
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    background: rgba(0,0,0,.18);
+    border: 1px dashed rgba(217,169,68,.35);
+  }
+
+  /* ---------- Popup ---------- */
+  .velo {
+    position: fixed; inset: 0; z-index: 10;
+    background: rgba(5, 12, 9, .78);
+    backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 1rem;
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .velo.visible { opacity: 1; pointer-events: auto; }
+  .ficha {
+    position: relative;
+    width: min(860px, 100%);
+    max-height: calc(100vh - 2rem);
+    overflow: auto;
+    background: var(--crema);
+    color: #2a1d12;
+    border-radius: 16px;
+    border: 3px solid var(--oro);
+    box-shadow: 0 20px 60px rgba(0,0,0,.6);
+    transform: scale(.94) translateY(10px);
+    transition: transform .25s ease;
+  }
+  .velo.visible .ficha { transform: none; }
+  .ficha-cinta {
+    height: 10px;
+    background: repeating-linear-gradient(90deg, var(--rojo) 0 22px, var(--crema) 22px 30px, var(--verde) 30px 52px, var(--crema) 52px 60px);
+  }
+  .ficha-cuerpo {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 1.6rem;
+    padding: 1.6rem;
+  }
+  @media (max-width: 640px) {
+    .ficha-cuerpo { grid-template-columns: 1fr; padding: 1.2rem; gap: 1rem; }
+    .ficha-poster { max-width: 200px; margin: 0 auto; }
+  }
+  .ficha-poster {
+    aspect-ratio: 2 / 3;
+    border-radius: 10px; overflow: hidden;
+    box-shadow: 0 8px 20px rgba(0,0,0,.35);
+    width: 100%;
+  }
+  .ficha-poster img, .ficha-poster .poster-falso { width: 100%; height: 100%; object-fit: cover; display: flex; }
+  .ficha-dia {
+    font-family: "Mountains of Christmas", cursive;
+    color: var(--rojo);
+    font-size: 1.5rem;
+  }
+  .ficha h2 {
+    font-size: clamp(1.5rem, 4vw, 2.1rem);
+    line-height: 1.15;
+    color: var(--verde-osc);
+    margin: .1rem 0 .4rem;
+  }
+  .ficha-meta { font-size: .98rem; color: #6b5640; margin-bottom: 1rem; }
+  .ficha-meta span + span::before { content: " · "; }
+  .ficha dl { display: grid; gap: .55rem; margin-bottom: 1rem; }
+  .ficha dt {
+    font-size: .75rem; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--rojo); font-weight: 600;
+  }
+  .ficha dd { line-height: 1.5; }
+  .boton-trailer {
+    display: inline-flex; align-items: center; gap: .55rem;
+    margin-top: .4rem;
+    padding: .75rem 1.3rem;
+    border: none; border-radius: 999px;
+    background: linear-gradient(160deg, var(--rojo), var(--rojo-osc));
+    color: #fff; font: inherit; font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #4d0b0d, 0 6px 14px rgba(0,0,0,.25);
+    transition: transform .1s ease, box-shadow .1s ease;
+  }
+  .boton-trailer:hover { transform: translateY(-1px); }
+  .boton-trailer:active { transform: translateY(3px); box-shadow: 0 1px 0 #4d0b0d; }
+  .boton-trailer .play {
+    width: 1.5rem; height: 1.5rem; border-radius: 50%;
+    background: var(--oro-claro); color: var(--rojo-osc);
+    display: grid; place-items: center; font-size: .7rem;
+  }
+  .cerrar {
+    position: absolute; top: 16px; right: 12px; z-index: 2;
+    width: 2.4rem; height: 2.4rem; border-radius: 50%;
+    border: 2px solid var(--oro);
+    background: var(--crema); color: var(--rojo-osc);
+    font-size: 1.3rem; line-height: 1; cursor: pointer;
+  }
+  .trailer { padding: 1.6rem; display: none; }
+  .ficha.viendo-trailer .ficha-cuerpo { display: none; }
+  .ficha.viendo-trailer .trailer { display: block; }
+  .marco-video {
+    position: relative; aspect-ratio: 16 / 9; width: 100%;
+    border-radius: 10px; overflow: hidden; background: #000;
+    margin-top: .8rem;
+  }
+  .marco-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .video-falso {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    color: var(--oro-claro); text-align: center; padding: 1rem;
+  }
+  .volver {
+    background: none; border: none; font: inherit; color: var(--rojo);
+    font-weight: 600; cursor: pointer;
+  }
+
+  /* ---------- Aviso ---------- */
+  .aviso {
+    position: fixed; left: 50%; bottom: 1.5rem; z-index: 20;
+    transform: translate(-50%, 250%);
+    opacity: 0; visibility: hidden;
+    max-width: calc(100% - 2rem);
+    padding: .8rem 1.3rem;
+    border-radius: 12px;
+    background: var(--crema); color: var(--rojo-osc);
+    border: 2px solid var(--oro);
+    box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    font-weight: 600; text-align: center;
+    transition: transform .35s cubic-bezier(.3,.7,.3,1.3), opacity .2s, visibility .35s;
+  }
+  .aviso.visible { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
+
+  footer {
+    position: relative; z-index: 1;
+    text-align: center; padding: 1rem 1rem 2.5rem;
+    font-size: .9rem; font-style: italic; opacity: .7;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="nieve" aria-hidden="true"></canvas>
+
+<header>
+  <div class="guirnalda" aria-hidden="true">✨ 🎄 ✨</div>
+  <h1>Calendario de Adviento</h1>
+  <p class="subtitulo">Una película navideña para cada día hasta Nochebuena</p>
+  <div class="estado" id="estado"></div>
+</header>
+
+<main>
+  <div class="rejilla" id="rejilla"></div>
+</main>
+
+<footer>Hecho con mucho cariño (y palomitas) 🍿</footer>
+
+<div class="velo" id="velo" aria-hidden="true">
+  <div class="ficha" id="ficha" role="dialog" aria-modal="true" aria-labelledby="ficha-titulo">
+    <div class="ficha-cinta"></div>
+    <button class="cerrar" id="cerrar" aria-label="Cerrar">✕</button>
+    <div class="ficha-cuerpo">
+      <div class="ficha-poster" id="ficha-poster"></div>
+      <div>
+        <div class="ficha-dia" id="ficha-dia"></div>
+        <h2 id="ficha-titulo"></h2>
+        <div class="ficha-meta" id="ficha-meta"></div>
+        <dl>
+          <div><dt>Dirección</dt><dd id="ficha-director"></dd></div>
+          <div><dt>Reparto principal</dt><dd id="ficha-reparto"></dd></div>
+          <div><dt>Sinopsis</dt><dd id="ficha-sinopsis"></dd></div>
+        </dl>
+        <button class="boton-trailer" id="boton-trailer"><span class="play">▶</span> Ver tráiler</button>
+      </div>
+    </div>
+    <div class="trailer">
+      <button class="volver" id="volver">← Volver a la ficha</button>
+      <div class="marco-video" id="marco-video"></div>
+    </div>
+  </div>
+</div>
+
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   CONFIGURACIÓN
+   ===================================================================== */
+const ANIO = 2026;          // año del calendario
+const TOTAL = 24;           // número de casillas
+const CLAVE_GUARDADO = "adviento-peliculas-" + ANIO;
+
+/* =====================================================================
+   PELÍCULAS
+   ---------------------------------------------------------------------
+   - poster:  ruta a la imagen ("" = póster genérico)
+   - trailer: ID del vídeo de YouTube (lo que va tras "v=" en la URL)
+              "" = sin tráiler (no aparece el botón)
+   ===================================================================== */
+const PELICULAS = [
+  { dia: 1, titulo: "Solo en casa", anio: 1990, duracion: 103,
+    director: "Chris Columbus",
+    reparto: "Macaulay Culkin, Joe Pesci, Daniel Stern, Catherine O'Hara, John Heard",
+    sinopsis: "La familia McCallister sale de viaje a París por Navidad con tantas prisas que se olvida de Kevin, de 8 años, en casa. Lo que empieza como el sueño de cualquier niño se complica cuando dos ladrones deciden desvalijar el barrio… y Kevin decide defender su casa a su manera.",
+    poster: "posters/01.jpg", trailer: "4nXRb-1-n60" },
+  { dia: 2, titulo: "Solo en casa 2: Perdido en Nueva York", anio: 1992, duracion: 120,
+    director: "Chris Columbus",
+    reparto: "Macaulay Culkin, Joe Pesci, Daniel Stern, Tim Curry, Brenda Fricker",
+    sinopsis: "Esta vez los McCallister no se olvidan de Kevin… pero en el aeropuerto se sube al avión equivocado y acaba solo en Nueva York, con la tarjeta de crédito de su padre. Lo malo es que Harry y Marv, los ladrones de la primera, también están en la ciudad.",
+    poster: "posters/02.jpg", trailer: "VfBCYaGu7Ts" },
+  { dia: 3, titulo: "El Grinch", anio: 2000, duracion: 105,
+    director: "Ron Howard",
+    reparto: "Jim Carrey, Taylor Momsen, Jeffrey Tambor, Christine Baranski",
+    sinopsis: "En Villa Quién todos adoran la Navidad. Todos menos el Grinch, un ser verde y gruñón que vive en lo alto de la montaña y está harto de tanto villancico. Este año ha decidido robarles la Navidad, pero la pequeña Cindy Lou tiene otros planes.",
+    poster: "posters/03.jpg", trailer: "I457Tv4aaRY" },
+  { dia: 4, titulo: "Charlie y la fábrica de chocolate", anio: 2005, duracion: 115,
+    director: "Tim Burton",
+    reparto: "Johnny Depp, Freddie Highmore, David Kelly, Helena Bonham Carter",
+    sinopsis: "El excéntrico Willy Wonka esconde cinco billetes dorados en sus chocolatinas: quien los encuentre visitará su misteriosa fábrica. Charlie, un niño muy humilde, consigue uno de ellos y entra en un mundo de ríos de chocolate, Oompa-Loompas y sorpresas.",
+    poster: "posters/04.png", trailer: "BGem82vCZNM" },
+  { dia: 5, titulo: "Love Actually", anio: 2003, duracion: 135,
+    director: "Richard Curtis",
+    reparto: "Hugh Grant, Emma Thompson, Colin Firth, Keira Knightley, Liam Neeson, Alan Rickman, Bill Nighy",
+    sinopsis: "Cinco semanas antes de Navidad, en Londres, se cruzan las historias de amor de un primer ministro, un escritor con el corazón roto, una pareja de toda la vida, un niño enamorado y una vieja estrella del rock que busca el número uno navideño.",
+    poster: "posters/05.jpg", trailer: "" },
+  { dia: 6, titulo: "Harry Potter y la piedra filosofal", anio: 2001, duracion: 152,
+    director: "Chris Columbus",
+    reparto: "Daniel Radcliffe, Rupert Grint, Emma Watson, Robbie Coltrane, Richard Harris, Maggie Smith, Alan Rickman",
+    sinopsis: "El día que cumple 11 años, Harry descubre que es mago y que tiene plaza en el Colegio Hogwarts de Magia y Hechicería. Allí hará sus primeros amigos, vivirá su primera Navidad de verdad y empezará a descubrir el misterio que rodea su pasado.",
+    poster: "posters/06.jpg", trailer: "WE4AJuIvG1Y" },
+  { dia: 7, titulo: "E.T., el extraterrestre", anio: 1982, duracion: 114,
+    director: "Steven Spielberg",
+    reparto: "Henry Thomas, Drew Barrymore, Dee Wallace, Peter Coyote, Robert MacNaughton",
+    sinopsis: "Un pequeño extraterrestre se queda atrapado en la Tierra y encuentra refugio en casa de Elliott, un niño de diez años. Juntos crearán una amistad única mientras intentan que E.T. pueda volver a casa antes de que los adultos lo encuentren.",
+    poster: "posters/07.jpg", trailer: "F8QgAwuxXtg" },
+  { dia: 8, titulo: "Milagro en la calle 34", anio: 1994, duracion: 114,
+    director: "Les Mayfield",
+    reparto: "Richard Attenborough, Mara Wilson, Elizabeth Perkins, Dylan McDermott",
+    sinopsis: "Un anciano contratado como Papá Noel en unos grandes almacenes de Nueva York asegura que es el auténtico Santa Claus. Cuando acaba ante un tribunal, una niña que no cree en la magia y su madre tendrán que decidir en qué quieren creer.",
+    poster: "posters/08.jpg", trailer: "" },
+  { dia: 9, titulo: "Frozen, el reino del hielo", anio: 2013, duracion: 102,
+    director: "Chris Buck y Jennifer Lee",
+    reparto: "Kristen Bell, Idina Menzel, Jonathan Groff, Josh Gad (voces originales)",
+    sinopsis: "Elsa tiene el poder de crear hielo y nieve, pero no sabe controlarlo y acaba sumiendo su reino en un invierno eterno. Su hermana Anna emprende un viaje por las montañas, con un montañero, su reno y un muñeco de nieve muy simpático, para encontrarla.",
+    poster: "posters/09.jpg", trailer: "QTvcYow0Z5U" },
+  { dia: 10, titulo: "Gremlins", anio: 1984, duracion: 106,
+    director: "Joe Dante",
+    reparto: "Zach Galligan, Phoebe Cates, Hoyt Axton, Polly Holliday",
+    sinopsis: "Billy recibe por Navidad una adorable criatura llamada Gizmo, con tres normas muy claras: nada de luz fuerte, nada de agua y, sobre todo, nunca darle de comer después de medianoche. Evidentemente, alguien acaba saltándose las normas.",
+    poster: "posters/10.jpg", trailer: "MumFDw4mjLg" },
+  { dia: 11, titulo: "Mientras dormías", anio: 1995, duracion: 103,
+    director: "Jon Turteltaub",
+    reparto: "Sandra Bullock, Bill Pullman, Peter Gallagher, Peter Boyle",
+    sinopsis: "Lucy vende billetes en el metro de Chicago y está secretamente enamorada de un pasajero al que nunca ha hablado. En Navidad le salva la vida, y por un malentendido su familia cree que es su prometida… justo cuando ella empieza a enamorarse de su hermano.",
+    poster: "posters/11.jpg", trailer: "ufpc6mq0uOY" },
+  { dia: 12, titulo: "La historia interminable", anio: 1984, duracion: 94,
+    director: "Wolfgang Petersen",
+    reparto: "Barret Oliver, Noah Hathaway, Tami Stronach, Moses Gunn",
+    sinopsis: "Bastian, un niño tímido, se esconde en el desván del colegio con un libro misterioso. En él lee las aventuras de Atreyu en el reino de Fantasía, amenazado por la Nada… y poco a poco descubre que la historia le necesita a él.",
+    poster: "posters/12.jpg", trailer: "gr8vHDIUicg" },
+  { dia: 13, titulo: "Matilda", anio: 1996, duracion: 98,
+    director: "Danny DeVito",
+    reparto: "Mara Wilson, Danny DeVito, Rhea Perlman, Embeth Davidtz, Pam Ferris",
+    sinopsis: "Matilda es una niña brillante con unos padres que no le hacen ni caso y una directora de colegio, la temible señorita Trunchbull, que odia a los niños. Por suerte tiene a la dulce señorita Honey… y unos poderes muy especiales.",
+    poster: "posters/13.jpg", trailer: "7i-hSS2xYTI" },
+  { dia: 14, titulo: "The Holiday (Vacaciones)", anio: 2006, duracion: 136,
+    director: "Nancy Meyers",
+    reparto: "Cameron Diaz, Kate Winslet, Jude Law, Jack Black",
+    sinopsis: "Dos mujeres con el corazón roto, una en Los Ángeles y otra en la campiña inglesa, deciden intercambiar sus casas durante las Navidades para desconectar. Lo último que esperan es encontrar el amor al otro lado del océano.",
+    poster: "posters/14.jpg", trailer: "KS3i1Kt_y7Q" },
+  { dia: 15, titulo: "Red One", anio: 2024, duracion: 123,
+    director: "Jake Kasdan",
+    reparto: "Dwayne Johnson, Chris Evans, Lucy Liu, J. K. Simmons",
+    sinopsis: "La víspera de Navidad, Papá Noel (nombre en clave: Red One) es secuestrado. El jefe de su escolta tendrá que aliarse con el cazarrecompensas más famoso del mundo, un tipo que no cree en nada, para rescatarlo y salvar la Navidad.",
+    poster: "posters/15.jpg", trailer: "HMFK7mzUEKI" },
+  { dia: 16, titulo: "Eduardo Manostijeras", anio: 1990, duracion: 105,
+    director: "Tim Burton",
+    reparto: "Johnny Depp, Winona Ryder, Dianne Wiest, Anthony Michael Hall, Vincent Price",
+    sinopsis: "Eduardo es un joven creado por un inventor que murió antes de terminarlo, dejándole tijeras en lugar de manos. Una vendedora de cosméticos lo encuentra solo en su mansión y se lo lleva a vivir a su barrio, donde todo será nuevo para él.",
+    poster: "posters/16.jpg", trailer: "UX2gC20oFbk" },
+  { dia: 17, titulo: "Last Christmas", anio: 2019, duracion: 103,
+    director: "Paul Feig",
+    reparto: "Emilia Clarke, Henry Golding, Michelle Yeoh, Emma Thompson",
+    sinopsis: "Kate encadena malas decisiones y trabaja todo el año vestida de elfa en una tienda de adornos navideños de Londres. Todo empieza a cambiar cuando conoce a Tom, un chico encantador que parece verlo todo de otra manera.",
+    poster: "posters/17.jpg", trailer: "4K5SaPV79sc" },
+  { dia: 18, titulo: "La jungla de cristal", anio: 1988, duracion: 132,
+    director: "John McTiernan",
+    reparto: "Bruce Willis, Alan Rickman, Bonnie Bedelia, Reginald VelJohnson",
+    sinopsis: "John McClane, policía de Nueva York, viaja a Los Ángeles en Nochebuena para ver a su mujer en la fiesta de Navidad de su empresa. La fiesta acaba de golpe cuando un grupo armado toma el rascacielos, y McClane es el único que puede hacer algo.",
+    poster: "posters/18.jpg", trailer: "UJjuqYnNDe8" },
+  { dia: 19, titulo: "Un padre en apuros", anio: 1996, duracion: 89,
+    director: "Brian Levant",
+    reparto: "Arnold Schwarzenegger, Sinbad, Phil Hartman, Rita Wilson, Jake Lloyd",
+    sinopsis: "Howard es un padre tan ocupado que se ha olvidado de comprar el regalo que su hijo más desea: el muñeco de Turbo Man. Es Nochebuena, está agotado en todas las tiendas y empieza una carrera desesperada por la ciudad para conseguirlo.",
+    poster: "posters/19.jpg", trailer: "emMN6-FD99Y" },
+  { dia: 20, titulo: "Jumanji", anio: 1995, duracion: 104,
+    director: "Joe Johnston",
+    reparto: "Robin Williams, Kirsten Dunst, Bonnie Hunt, Bradley Pierce, David Alan Grier",
+    sinopsis: "Dos hermanos encuentran un viejo juego de mesa en el desván. Al tirar los dados liberan a Alan Parrish, atrapado dentro del juego desde hace 26 años. Para que todo vuelva a la normalidad tendrán que terminar la partida… cueste lo que cueste.",
+    poster: "posters/20.jpg", trailer: "_I29ZWK3bIo" },
+  { dia: 21, titulo: "Pesadilla antes de Navidad", anio: 1993, duracion: 76,
+    director: "Henry Selick",
+    reparto: "Chris Sarandon, Danny Elfman, Catherine O'Hara, William Hickey, Ken Page (voces originales)",
+    sinopsis: "Jack Skellington, el Rey de las Calabazas de Halloween, está aburrido de asustar siempre igual. Cuando descubre por casualidad la Ciudad de la Navidad, queda fascinado y decide que este año la Navidad la organizan ellos… a su manera.",
+    poster: "posters/21.jpg", trailer: "tIBePI3xE-s" },
+  { dia: 22, titulo: "¡Qué bello es vivir!", anio: 1946, duracion: 131,
+    director: "Frank Capra",
+    reparto: "James Stewart, Donna Reed, Lionel Barrymore, Henry Travers, Thomas Mitchell",
+    sinopsis: "George Bailey ha pasado su vida ayudando a los demás en su pequeño pueblo, renunciando a sus propios sueños. Una Nochebuena, desesperado, desea no haber nacido nunca, y un ángel aprendiz baja del cielo para enseñarle cómo sería el mundo sin él.",
+    poster: "posters/22.jpg", trailer: "" },
+  { dia: 23, titulo: "Polar Express", anio: 2004, duracion: 100,
+    director: "Robert Zemeckis",
+    reparto: "Tom Hanks, Daryl Sabara, Nona Gaye, Eddie Deezen",
+    sinopsis: "En Nochebuena, un niño que empieza a dudar de que Papá Noel exista ve detenerse frente a su casa un tren misterioso: el Polar Express, con destino al Polo Norte. Le espera un viaje mágico que le hará volver a creer.",
+    poster: "posters/23.jpg", trailer: "L1hZEek1WZs" },
+  { dia: 24, titulo: "Klaus", anio: 2019, duracion: 97,
+    director: "Sergio Pablos",
+    reparto: "Jason Schwartzman, J. K. Simmons, Rashida Jones, Joan Cusack (voces originales)",
+    sinopsis: "Jesper, el peor alumno de la academia de carteros, es enviado a un pueblo helado del norte donde nadie se escribe cartas. Allí conoce a Klaus, un carpintero solitario que fabrica juguetes, y juntos darán origen, sin pretenderlo, a una leyenda.",
+    poster: "posters/24.jpg", trailer: "F74gWXU5ZXE" }
+];
+
+/* =====================================================================
+   A partir de aquí no hace falta tocar nada
+   ===================================================================== */
+
+// Orden "desordenado" de las casillas, como en los calendarios de verdad.
+// El 24 va en grande. Los adornos rellenan los huecos de la rejilla.
+const ORDEN = [7, 19, 2, 14, 23, 10, "🎁", 4, 24, 16, 1, 21, 12, 8, 18, "⭐", 3, 11, 6, 20, 15, 9, 22, 5, "🦌", 13, 17];
+
+const params = new URLSearchParams(location.search);
+if (params.has("reset")) localStorage.removeItem(CLAVE_GUARDADO);
+
+/** Día desbloqueado hasta hoy (0 = ninguno, 24 = todos). Admite ?dia=N para pruebas. */
+function diaDesbloqueado() {
+  if (params.has("dia")) return Math.max(0, Math.min(TOTAL, parseInt(params.get("dia"), 10) || 0));
+  const hoy = new Date();
+  const anio = hoy.getFullYear(), mes = hoy.getMonth(); // diciembre = 11
+  if (anio < ANIO || (anio === ANIO && mes < 11)) return 0;
+  if (anio > ANIO) return TOTAL;
+  return Math.min(TOTAL, hoy.getDate());
+}
+
+const HOY = diaDesbloqueado();
+let abiertas = new Set(JSON.parse(localStorage.getItem(CLAVE_GUARDADO) || "[]"));
+const guardar = () => localStorage.setItem(CLAVE_GUARDADO, JSON.stringify([...abiertas]));
+
+const $ = (id) => document.getElementById(id);
+
+function crearPoster(peli) {
+  if (peli.poster) {
+    const img = document.createElement("img");
+    img.src = peli.poster;
+    img.alt = "Póster de " + peli.titulo;
+    img.loading = "lazy";
+    img.onerror = () => img.replaceWith(posterFalso(peli));
+    return img;
+  }
+  return posterFalso(peli);
+}
+function posterFalso(peli) {
+  const div = document.createElement("div");
+  div.className = "poster-falso";
+  div.innerHTML = '<span class="icono">🎬</span>';
+  const t = document.createElement("span");
+  t.textContent = peli.titulo;
+  div.appendChild(t);
+  return div;
+}
+
+function pintarEstado() {
+  const abiertasValidas = [...abiertas].filter((d) => d <= HOY).length;
+  let texto;
+  if (HOY === 0) texto = "El calendario empieza el <b>1 de diciembre</b>";
+  else if (HOY >= TOTAL) texto = "<b>¡Feliz Navidad!</b> 🎅 Ya están todas abiertas";
+  else {
+    const faltan = TOTAL - HOY;
+    texto = `Faltan <b>${faltan}</b> ${faltan === 1 ? "día" : "días"} para Nochebuena`;
+  }
+  $("estado").innerHTML = `<span>${texto}</span><span>Abiertas: <b>${abiertasValidas}</b> de ${TOTAL}</span>`;
+}
+
+function pintarRejilla() {
+  const rejilla = $("rejilla");
+  rejilla.innerHTML = "";
+  for (const item of ORDEN) {
+    if (typeof item === "string") {
+      const a = document.createElement("div");
+      a.className = "adorno";
+      a.setAttribute("aria-hidden", "true");
+      a.textContent = item;
+      rejilla.appendChild(a);
+      continue;
+    }
+    const peli = PELICULAS[item - 1];
+    const btn = document.createElement("button");
+    btn.className = "casilla";
+    btn.dataset.dia = item;
+    if (item === TOTAL) btn.classList.add("grande");
+
+    const estado = item > HOY ? "bloqueada" : abiertas.has(item) ? "abierta" : "disponible";
+    btn.classList.add(estado);
+    btn.setAttribute("aria-label",
+      estado === "bloqueada" ? `Día ${item}, todavía cerrada` :
+      estado === "abierta" ? `Día ${item}: ${peli.titulo}` : `Día ${item}, ¡ya puedes abrirla!`);
+
+    const poster = document.createElement("div");
+    poster.className = "poster";
+    if (estado !== "bloqueada") {
+      poster.appendChild(crearPoster(peli));
+      const chapa = document.createElement("span");
+      chapa.className = "chapa";
+      chapa.textContent = item;
+      poster.appendChild(chapa);
+    }
+
+    const puerta = document.createElement("div");
+    puerta.className = "puerta";
+    puerta.innerHTML = `<span class="numero">${item}</span>` +
+      (estado === "bloqueada" ? '<span class="candado">🔒</span>' : "") +
+      (estado === "disponible" && item === HOY ? '<span class="abreme">¡Ábreme!</span>' : "");
+
+    btn.append(poster, puerta);
+    btn.addEventListener("click", () => pulsarCasilla(btn, item));
+    rejilla.appendChild(btn);
+  }
+}
+
+function pulsarCasilla(btn, dia) {
+  if (dia > HOY) {
+    btn.classList.remove("tiembla"); void btn.offsetWidth; btn.classList.add("tiembla");
+    avisar(HOY === 0
+      ? "El calendario empieza el 1 de diciembre 🎄"
+      : `¡Paciencia! Esta casilla se abre el ${dia} de diciembre 🎄`);
+    return;
+  }
+  if (btn.classList.contains("abierta")) { abrirFicha(dia); return; }
+  if (btn.classList.contains("abriendo")) return;
+
+  btn.classList.add("abriendo");
+  abiertas.add(dia); guardar(); pintarEstado();
+  setTimeout(() => {
+    btn.classList.remove("disponible", "abriendo");
+    btn.classList.add("abierta");
+    btn.setAttribute("aria-label", `Día ${dia}: ${PELICULAS[dia - 1].titulo}`);
+    abrirFicha(dia);
+  }, 850);
+}
+
+let temporizadorAviso;
+function avisar(texto) {
+  const a = $("aviso");
+  a.textContent = texto;
+  a.classList.add("visible");
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => a.classList.remove("visible"), 2600);
+}
+
+/* ---------- Ficha (popup) ---------- */
+let peliActual = null, ultimoFoco = null;
+
+function abrirFicha(dia) {
+  const p = PELICULAS[dia - 1];
+  peliActual = p;
+  ultimoFoco = document.activeElement;
+  $("ficha-poster").replaceChildren(crearPoster(p));
+  $("ficha-dia").textContent = `Día ${p.dia} de diciembre`;
+  $("ficha-titulo").textContent = p.titulo;
+  $("ficha-meta").innerHTML = "";
+  [p.anio, p.duracion ? p.duracion + " min" : ""].filter(Boolean).forEach((t) => {
+    const s = document.createElement("span"); s.textContent = t; $("ficha-meta").appendChild(s);
+  });
+  $("ficha-director").textContent = p.director;
+  $("ficha-reparto").textContent = p.reparto;
+  $("ficha-sinopsis").textContent = p.sinopsis;
+  $("boton-trailer").style.display = p.trailer ? "" : "none";
+  $("ficha").classList.remove("viendo-trailer");
+  $("marco-video").innerHTML = "";
+  $("velo").classList.add("visible");
+  $("velo").setAttribute("aria-hidden", "false");
+  $("cerrar").focus();
+}
+
+function cerrarFicha() {
+  $("velo").classList.remove("visible");
+  $("velo").setAttribute("aria-hidden", "true");
+  $("marco-video").innerHTML = "";   // para que el vídeo deje de sonar
+  if (ultimoFoco) ultimoFoco.focus();
+}
+
+function verTrailer() {
+  const marco = $("marco-video");
+  if (peliActual.trailer === "DEMO") {
+    marco.innerHTML = '<div class="video-falso">🎬<br>Aquí se verá el tráiler en español</div>';
+  } else {
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(peliActual.trailer)}?autoplay=1&rel=0`;
+    iframe.title = "Tráiler de " + peliActual.titulo;
+    iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    iframe.allowFullscreen = true;
+    marco.replaceChildren(iframe);
+  }
+  $("ficha").classList.add("viendo-trailer");
+}
+
+$("cerrar").addEventListener("click", cerrarFicha);
+$("boton-trailer").addEventListener("click", verTrailer);
+$("volver").addEventListener("click", () => {
+  $("marco-video").innerHTML = "";
+  $("ficha").classList.remove("viendo-trailer");
+});
+$("velo").addEventListener("click", (e) => { if (e.target === $("velo")) cerrarFicha(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && $("velo").classList.contains("visible")) cerrarFicha();
+});
+
+/* ---------- Nieve ---------- */
+(function nieve() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = $("nieve"), ctx = c.getContext("2d");
+  let copos = [], w, h;
+  function medir() {
+    w = c.width = innerWidth; h = c.height = innerHeight;
+    const n = Math.round(Math.min(160, w * h / 9000));
+    copos = Array.from({ length: n }, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      r: Math.random() * 2.4 + .6,
+      v: Math.random() * .7 + .3,
+      d: Math.random() * Math.PI * 2
+    }));
+  }
+  function frame() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    ctx.beginPath();
+    for (const f of copos) {
+      f.y += f.v; f.d += .01; f.x += Math.sin(f.d) * .4;
+      if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+      ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    requestAnimationFrame(frame);
+  }
+  addEventListener("resize", medir);
+  medir(); frame();
+})();
+
+pintarEstado();
+pintarRejilla();
+</script>
+</body>
+</html>
